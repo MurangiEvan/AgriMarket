@@ -11,7 +11,8 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://agrimarket-f059.onrender.com/api/v1",
-        "EXPO_PUBLIC_ADMIN_URL": "https://agri-market-indol-tau.vercel.app"
+        "EXPO_PUBLIC_ADMIN_URL": "https://agri-market-indol-tau.vercel.app",
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "agrimarket.support@gmail.com"
       }
     },
     "production": {
@@ -20,7 +21,8 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://agrimarket-f059.onrender.com/api/v1",
-        "EXPO_PUBLIC_ADMIN_URL": "https://agri-market-indol-tau.vercel.app"
+        "EXPO_PUBLIC_ADMIN_URL": "https://agri-market-indol-tau.vercel.app",
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "agrimarket.support@gmail.com"
       }
     }
   }

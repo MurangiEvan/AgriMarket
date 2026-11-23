@@ -49,4 +49,4 @@ services:
         sync: false
       # Support inbox shown on the app's Help & support page ("Email support" button).
       - key: EXPO_PUBLIC_SUPPORT_EMAIL
-        sync: false
+        value: agrimarket.support@gmail.com
