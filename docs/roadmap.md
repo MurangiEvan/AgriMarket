@@ -9,11 +9,32 @@
 5. Enquiries: authenticated buyer submission, idempotency/rate limiting, seller inbox/status, ownership tests. Done when golden journey passes through seller inbox.
 6. PWA and accessibility: manifest, icons, conservative shell caching, mobile/desktop, keyboard and offline states. Done when built output and browser checks confirm installability assets and no private API caching.
 7. Release readiness: migrations, test/security review, environment/deployment docs and backup plan. Done when release checklist passes; external deployment remains separately authorized.
+8. Market linkage, trust and impact (November 2026 release): whole seller applications, in-app notifications, email password reset, the separate admin website, buyer organisation profiles, privacy consent and account deletion, enquiry outcomes, supplier ratings, listing/rating reports, SACAA drone licences, buy-and-sell accounts, AgriSETA flag and partner CSV exports, Help & support, and the Android APK. Requirements FR-31 to FR-45 in [Requirements](./requirements.md). Done when those requirements pass on the hosted API, the admin website and a current APK.
 
 ## Current Status
 
-Phase 0 discovery is complete. The Make home mockup is inspectable; the separate design file requires login. The canonical Expo PWA now has static export, manifest/icons, Workbox offline shell, responsive buyer/seller/admin routes, and passes client lint/typecheck/build. The TypeScript API, Drizzle schema/migrations, auth/ownership routes, moderation, enquiry, storage adapters, OpenAPI and focused tests are implemented; API lint/typecheck/tests/build and Drizzle consistency checks pass. No database URL, production object store, mail provider, or deployment credentials are configured. Migrations have not been applied to a real database, and PostgreSQL-backed cross-account/E2E golden-journey tests remain outstanding; do not mark release readiness complete.
+Last updated: 26 November 2026.
+
+Phases 1 to 6 and the phase 8 features are built and on `main` (latest feature commit `e0b7aa6`, support email `6848054`).
+
+Deployed:
+
+- **API and web app**: one Render web service ([render.yaml](../render.yaml)) serves `/api/v1` and the exported Expo web app from the same HTTPS origin. Each deploy runs `npm run db:migrate`.
+- **Database**: Neon PostgreSQL. Migrations up to `0014_drone_licence` have been applied to it; each migration from `0004` onwards has a matching `.down.sql` rollback.
+- **Files**: Cloudinary stores listing photos and private verification documents.
+- **Email**: Brevo is the configured mail provider for password-reset and account-deletion emails.
+- **Admin website**: Next.js site in `admin/`, hosted on Vercel and calling the Render API.
+- **Android**: APK built through EAS (preview profile, build `45ba9527`). Older APKs cannot sign up new users because sign-up now requires privacy consent; testers must install a build that matches the deployed API. The support email was added after that build, so the next APK build is needed to show it.
+
+After the phase 8 deploy, a smoke check confirmed that the new routes require sign-in, listings carry the rating and drone-licence fields, and sign-up without privacy consent is rejected.
+
+Still outstanding, so release readiness (phase 7) is **not** complete:
+
+- Real-phone test of the current APK (AGRMA-12).
+- PostgreSQL-backed cross-account tests and the end-to-end golden journey against a disposable database.
+- Backup and restore test, security review, and a dependency update for the Expo audit findings (see [Testing](./testing.md)).
+- Every existing user is asked once to accept the Privacy notice; confirm this on web and APK.
 
 ## Dependencies And Stretch Goals
 
-Production verification uploads depend on private object storage. Email depends on a configured provider. Admin bootstrap needs an explicitly authorized operational process. Stretch goals after the core golden journey: optional email notifications and saved-search alerts. Do not add payments, fulfilment/logistics, real-time chat, or checkout to this roadmap.
+Admin bootstrap needs an explicitly authorized operational process. The Render free plan sleeps when idle, so the first request after a pause is slow; uploads retry while it wakes. Stretch goals: optional email notifications for enquiries and saved-search alerts. Do not add payments, fulfilment/logistics, real-time chat, or checkout to this roadmap.
