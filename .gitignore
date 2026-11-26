@@ -1,3 +1,6 @@
 
 # Office lock/temp files
 ~$*
+
+# Playwright MCP browser logs, snapshots and test uploads
+.playwright-mcp/
