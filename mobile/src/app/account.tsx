@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ApiError, apiRequest, apiResourceUrl, BUYER_ORGANISATION_TYPES, prepareForUpload, uploadWithRetry, buyerOrganisationLabel, getBuyerProfile, getCategories, getSellerProduceTypes, saveBuyerProfile, type BuyerOrganisationType, type BuyerProfile, type Category, type SellerProduceType, type SessionUser } from '@/lib/api';
+import { safeUploadName } from '@/lib/upload-names';
 import { categoryColor, categoryIcon, produceIcon, SERVICE_CATEGORY_SLUGS } from '@/constants/produce-icons';
 import { DeleteAccountSection } from '@/components/delete-account-section';
 import { DroneLicenceFields } from '@/components/drone-licence-fields';
@@ -53,7 +54,7 @@ const provinces = ['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Li
 function appendNativeUpload(form: FormData, field: string, file: NativeUploadFile) {
   // React Native FormData accepts URI parts; the web DOM type only declares Blob inputs.
   const nativeForm = form as FormData & { append(name: string, value: NativeUploadFile): void };
-  nativeForm.append(field, file);
+  nativeForm.append(field, { uri: file.uri, type: file.type, name: safeUploadName(file.name, file.type) });
 }
 
 // Opens the browser file chooser. The input is attached to the page while open because some

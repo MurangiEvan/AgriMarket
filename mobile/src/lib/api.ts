@@ -204,6 +204,14 @@ async function performRequest(path: string, init: RequestInit): Promise<Response
   ensureSecureApi();
   // Uploads get a time limit so a stalled connection ends with a clear message instead of spinning forever.
   const upload = init.body instanceof FormData;
+  const headers: Record<string, string> = {
+    ...(upload ? {} : { 'Content-Type': 'application/json' }),
+    ...(Platform.OS !== 'web' ? { 'X-AgriMarket-Client': 'native' } : {}),
+    ...(Platform.OS !== 'web' && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (upload && Platform.OS !== 'web') return sendNativeUpload(`${API_BASE_URL}${path}`, init, headers);
+
   const controller = upload && !init.signal ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS) : null;
   try {
@@ -211,21 +219,40 @@ async function performRequest(path: string, init: RequestInit): Promise<Response
       ...init,
       ...(controller ? { signal: controller.signal } : {}),
       credentials: 'include',
-      headers: {
-        ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-        ...(Platform.OS !== 'web' ? { 'X-AgriMarket-Client': 'native' } : {}),
-        ...(Platform.OS !== 'web' && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        ...init.headers,
-      },
+      headers,
     });
   } catch {
-    if (controller?.signal.aborted) {
-      throw new ApiError('The upload is taking too long. Check your internet connection and try again, or choose a smaller file.', undefined, 'UPLOAD_TIMEOUT');
-    }
+    if (controller?.signal.aborted) throw uploadTimeoutError();
     throw new ApiError(unreachableMessage(upload, API_BASE_URL), undefined, 'NETWORK_ERROR');
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+function uploadTimeoutError() {
+  return new ApiError('The upload is taking too long. Check your internet connection and try again, or choose a smaller file.', undefined, 'UPLOAD_TIMEOUT');
+}
+
+// On a phone, fetch() reports every dropped upload as the same "Network request failed".
+// XMLHttpRequest keeps the reason Android gave (for example "unexpected end of stream"), so the
+// error the seller sees, and can send to support, says why the upload stopped.
+function sendNativeUpload(url: string, init: RequestInit, headers: Record<string, string>): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open(init.method ?? 'POST', url);
+    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
+    request.timeout = UPLOAD_TIMEOUT_MS;
+    request.onload = () => {
+      const body = request.status === 204 ? null : request.responseText;
+      resolve(new Response(body, { status: request.status, headers: { 'Content-Type': 'application/json' } }));
+    };
+    request.ontimeout = () => reject(uploadTimeoutError());
+    request.onerror = () => {
+      const reason = typeof request.responseText === 'string' ? request.responseText : '';
+      reject(new ApiError(unreachableMessage(true, API_BASE_URL, reason), undefined, 'NETWORK_ERROR'));
+    };
+    request.send(init.body as FormData);
+  });
 }
 
 async function parseResponse<T>(response: Response): Promise<T> {

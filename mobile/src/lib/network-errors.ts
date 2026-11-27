@@ -12,11 +12,21 @@ export function isLocalDevelopmentApi(baseUrl: string) {
   }
 }
 
-export function unreachableMessage(upload: boolean, baseUrl: string) {
+export function unreachableMessage(upload: boolean, baseUrl: string, reason = '') {
   if (isLocalDevelopmentApi(baseUrl)) {
     return 'AgriMarket could not reach the service. Check that your phone and computer are on the same Wi-Fi and that the API is running.';
   }
-  return upload
+  const message = upload
     ? 'The upload was interrupted. Check your internet connection and try again. If AgriMarket was idle, the server can take up to a minute to wake up.'
     : 'AgriMarket could not be reached. Check your internet connection and try again. If AgriMarket was idle, the server can take up to a minute to wake up.';
+  const detail = technicalDetail(reason);
+  return detail ? `${message} (Details: ${detail})` : message;
+}
+
+// The phone's own reason for a dropped connection, shortened and without any web addresses.
+// The generic "Network request failed" adds nothing, so it is left out.
+function technicalDetail(reason: string) {
+  const text = reason.replace(/https?:\/\/\S+/g, '[server]').replace(/\s+/g, ' ').trim();
+  if (!text || /^network request failed$/i.test(text)) return '';
+  return text.length > 160 ? `${text.slice(0, 157)}…` : text;
 }
